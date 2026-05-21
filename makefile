@@ -1,7 +1,7 @@
 CC = gcc
 CFLAGS = -std=c11 -O2
 TARGET = app
-SRC = app.c
+SRC = app.c creature_list.c
 
 all: $(TARGET)
 
