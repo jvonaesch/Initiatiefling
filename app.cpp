@@ -186,15 +186,11 @@ bool App::readCommand(std::string &command) {
     struct pollfd fds[2];
     fds[0].fd = STDIN_FILENO;
     fds[0].events = POLLIN;
-    int fd_count = 1;
-    if (resize_handler_.readFd() >= 0) {
-        fds[1].fd = resize_handler_.readFd();
-        fds[1].events = POLLIN;
-        fd_count = 2;
-    }
+    fds[1].fd = resize_handler_.readFd();
+    fds[1].events = POLLIN;
 
     while (true) {
-        int ready = poll(fds, fd_count, -1);
+        int ready = poll(fds, 2, -1);
 
         if (ready < 0) {
             if (errno == EINTR) {
@@ -203,7 +199,7 @@ bool App::readCommand(std::string &command) {
             return false;
         }
 
-        if (fd_count > 1 && (fds[1].revents & POLLIN)) {
+        if (fds[1].revents & POLLIN) {
             resize_handler_.consumePendingResize();
             redrawInputCommand(command);
         }
@@ -216,6 +212,7 @@ bool App::readCommand(std::string &command) {
                 }
 
                 if (ch == '\n' || ch == '\r' || ch == KEY_ENTER) {
+                    redrawInput();
                     return true;
                 }
 

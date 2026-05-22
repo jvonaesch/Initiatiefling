@@ -1,5 +1,6 @@
 #include "creature_list.hpp"
 
+#include <cstddef>
 #include <algorithm>
 #include <cstdio>
 
@@ -30,6 +31,37 @@ bool CreatureList::add(const std::string &name, int initiative) {
     return true;
 }
 
+size_t CreatureList::size() const {
+    return items_.size();
+}
+
+bool CreatureList::empty() const {
+    return items_.empty();
+}
+
+const CreatureList::Creature &CreatureList::at(size_t index) const {
+    return items_.at(index);
+}
+
+CreatureList::Creature &CreatureList::at(size_t index) {
+    return items_.at(index);
+}
+
+size_t CreatureList::selectedIndex() const {
+    return selected_index_;
+}
+
+void CreatureList::setSelection(size_t index) {
+    if (items_.empty()) {
+        selected_index_ = 0;
+        return;
+    }
+
+    if (index < items_.size()) {
+        selected_index_ = index;
+    }
+}
+
 void CreatureList::moveSelection(int delta) {
     if (items_.empty() || delta == 0) return;
     size_t steps = static_cast<size_t>(std::abs(delta)) % items_.size();
@@ -47,7 +79,11 @@ std::vector<std::string> CreatureList::render() const {
     for (size_t i = 0; i < items_.size(); ++i) {
         const Creature &c = items_[i];
         char buf[256];
-        std::snprintf(buf, sizeof(buf), "%s%s (%d)", (i == selected_index_) ? " > " : " - ", c.name.c_str(), c.initiative);
+        if (i == selected_index_) {
+            std::snprintf(buf, sizeof(buf), "<%zu> %s (%d)", i, c.name.c_str(), c.initiative);
+        } else {
+            std::snprintf(buf, sizeof(buf), " %zu  %s (%d)", i, c.name.c_str(), c.initiative);
+        }
         lines.emplace_back(buf);
     }
     return lines;
