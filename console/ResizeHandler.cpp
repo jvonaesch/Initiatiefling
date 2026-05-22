@@ -18,14 +18,14 @@ ResizeHandler::ResizeHandler(Callback onResize)
 ResizeHandler::~ResizeHandler() {
     unregisterSignalHandler();
 
-    if (resize_pipe_[0] != -1) {
-        close(resize_pipe_[0]);
-        resize_pipe_[0] = -1;
+    if (pipe_[0] != -1) {
+        close(pipe_[0]);
+        pipe_[0] = -1;
     }
 
-    if (resize_pipe_[1] != -1) {
-        close(resize_pipe_[1]);
-        resize_pipe_[1] = -1;
+    if (pipe_[1] != -1) {
+        close(pipe_[1]);
+        pipe_[1] = -1;
     }
 }
 
@@ -34,19 +34,18 @@ int ResizeHandler::setNonBlocking(int fd) {
     if (flags < 0) {
         return -1;
     }
-
     return fcntl(fd, F_SETFL, flags | O_NONBLOCK);
 }
 
 void ResizeHandler::setupPipe() {
-    if (pipe(resize_pipe_) != 0) {
-        resize_pipe_[0] = -1;
-        resize_pipe_[1] = -1;
+    // NOTE: pipe creates two connected file descriptors: pipe_[0] for reading and pipe_[1] for writing
+    if (pipe(pipe_) != 0) {
+        pipe_[0] = -1;
+        pipe_[1] = -1;
         return;
     }
-
-    setNonBlocking(resize_pipe_[0]);
-    setNonBlocking(resize_pipe_[1]);
+    setNonBlocking(pipe_[0]);
+    setNonBlocking(pipe_[1]);
 }
 
 void ResizeHandler::registerSignalHandler() {
@@ -69,42 +68,35 @@ void ResizeHandler::handleSigwinch(int signo) {
 }
 
 void ResizeHandler::requestResize() {
-    resize_pending_ = 1;
-    if (resize_pipe_[1] != -1) {
+    pending_ = 1;
+    if (pipe_[1] != -1) {
         const char marker = 'r';
-        ssize_t written = write(resize_pipe_[1], &marker, 1);
+        ssize_t written = write(pipe_[1], &marker, 1);
         (void)written;
     }
 }
 
 void ResizeHandler::drainPipe() {
-    if (resize_pipe_[0] == -1) {
+    if (pipe_[0] == -1) {
         return;
     }
 
     char buffer[32];
     while (true) {
-        ssize_t bytes_read = read(resize_pipe_[0], buffer, sizeof(buffer));
-        if (bytes_read > 0) {
-            continue;
-        }
-
-        if (bytes_read < 0 && (errno == EINTR)) {
-            continue;
-        }
-
+        ssize_t bytes_read = read(pipe_[0], buffer, sizeof(buffer));
+        if (bytes_read > 0) continue;
+        if (bytes_read < 0 && (errno == EINTR)) continue;
         break;
     }
-
-    resize_pending_ = 0;
+    pending_ = 0;
 }
 
 int ResizeHandler::readFd() const {
-    return resize_pipe_[0];
+    return pipe_[0];
 }
 
 void ResizeHandler::consumePendingResize() {
-    if (resize_pending_ == 0 && resize_pipe_[0] == -1) {
+    if (pending_ == 0 && pipe_[0] == -1) {
         return;
     }
 

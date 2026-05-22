@@ -33,6 +33,10 @@ static void printTo(WINDOW *win, int width, const std::vector<std::string> &cont
     }
 }
 
+/**
+ * Destroys the specified window and clears its pointer.
+ * @param win A pointer to the window to destroy.
+ */
 static void destroyWindow(WINDOW **win) {
     if (*win != nullptr) {
         delwin(*win);
@@ -77,7 +81,8 @@ private:
     std::vector<std::string> output = {};
 };
 
-App::App() : resize_handler_([this]() { handleResize(); }) {
+App::App() 
+    : resize_handler_([this]() { handleResize(); }) {
     creatures_.add("Goblin", 12);
     creatures_.add("Dragon", 18);
     creatures_.add("Bandit", 12);

@@ -10,7 +10,7 @@ class ResizeHandler {
 public:
     using Callback = std::function<void()>;
 
-    explicit ResizeHandler(Callback onResize);
+    ResizeHandler(Callback onResize);
     ~ResizeHandler();
 
     int readFd() const;
@@ -29,8 +29,8 @@ private:
 
     static int setNonBlocking(int fd);
 
-    int resize_pipe_[2] = {-1, -1};
-    volatile sig_atomic_t resize_pending_ = 0;
+    int pipe_[2] = {-1, -1};
+    volatile sig_atomic_t pending_ = 0;
     Callback onResize_;
 };
 
