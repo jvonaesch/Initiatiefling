@@ -1,7 +1,8 @@
-CC = gcc
-CFLAGS = -std=c11 -O2
+
+CC = g++
+CFLAGS = -std=c++17 -O2
 TARGET = app
-SRC = app.c creature_list.c prompt.c
+SRC = app.cpp creature_list.cpp prompt.cpp
 
 all: $(TARGET)
 
